@@ -1,30 +1,30 @@
 package main
 
 import (
-	"context"
+	"flag"
 	"fmt"
-	"time"
+	"os"
+	"strings"
 )
 
 func main() {
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
+	name := flag.String("name", "Go", "呼びかける名前")
+	count := flag.Int("count", 1, "繰り返す回数")
+	shout := flag.Bool("shout", true, "大文字を有効にする")
+	flag.Parse()
 
-	result := make(chan string)
+	if *count < 1 {
+		fmt.Fprintln(os.Stderr, "-count は 1以上にしてください")
+		os.Exit(2)
+	}
 
-	go func() {
-		time.Sleep(300 * time.Millisecond)
-		cancel()
-	}()
-
-	go func() {
-		select {
-		case <-time.After(time.Second):
-			result <- "完了"
-		case <-ctx.Done():
-			result <- ctx.Err().Error()
+	var msg string
+	for i := 0; i < *count; i++ {
+		if *shout {
+			msg = strings.ToUpper(*name)
+		} else {
+			msg = *name
 		}
-	}()
-
-	fmt.Println(<-result)
+		fmt.Println(msg)
+	}
 }
