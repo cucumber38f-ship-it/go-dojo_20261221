@@ -3,28 +3,24 @@ package main
 import (
 	"flag"
 	"fmt"
-	"os"
-	"strings"
+	"log"
+	"net/url"
 )
 
 func main() {
-	name := flag.String("name", "Go", "呼びかける名前")
-	count := flag.Int("count", 1, "繰り返す回数")
-	shout := flag.Bool("shout", true, "大文字を有効にする")
-	flag.Parse()
 
-	if *count < 1 {
-		fmt.Fprintln(os.Stderr, "-count は 1以上にしてください")
-		os.Exit(2)
+	// 受け取るコマンドライン引数を指定する
+	pq := flag.String("q", "夜空&月", "検索語を設定")
+
+	endpoint, err := url.Parse("https://api.artic.edu/api/v1/artworks/search?limit=3")
+	if err != nil {
+		log.Fatal(err)
 	}
 
-	var msg string
-	for i := 0; i < *count; i++ {
-		if *shout {
-			msg = strings.ToUpper(*name)
-		} else {
-			msg = *name
-		}
-		fmt.Println(msg)
-	}
+	query := endpoint.Query()
+	query.Set("q", *pq)
+	endpoint.RawQuery = query.Encode()
+
+	fmt.Println(endpoint)
+	fmt.Println("検索語: ", endpoint.Query().Get("q"))
 }
