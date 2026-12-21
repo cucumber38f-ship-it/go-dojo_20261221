@@ -1,51 +1,47 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"sync"
 	"time"
 )
 
 func main() {
-	var wg sync.WaitGroup
-	wg.Add(2)
-	stocks := make(chan string)
+	ctx, cancel := context.WithCancel(context.Background())
+	messages := make(chan string)
 
-	storeList := []string{"A店", "B店"}
-
-	for _, _store := range storeList {
-		go func(store string) {
-			defer wg.Done()
-			if _store == "A店" {
-				time.Sleep(200 * time.Millisecond)
-				stocks <- _store + ": 在庫あり"
-			} else {
-				time.Sleep(700 * time.Millisecond)
-				stocks <- _store + ": 在庫なし"
-			}
-		}(_store)
+	robots := []struct {
+		name  string
+		delay time.Duration
+	}{
+		{"ロボットA", 200 * time.Millisecond},
+		{"ロボットB", 900 * time.Millisecond},
 	}
 
-	go func() {
-		wg.Wait()
-		close(stocks)
-	}()
+	var wg sync.WaitGroup
+	wg.Add(len(robots))
 
-	deadline := time.After(500 * time.Millisecond)
+	for _, robot := range robots {
+		go func(name string, delay time.Duration) {
+			defer wg.Done()
 
-	for {
-		select {
-		case stock, ok := <-stocks:
-			if !ok {
-				fmt.Println("全件取得")
+			select {
+			case <-time.After(delay):
+			case <-ctx.Done():
+				fmt.Println(name + ": 探索中止")
 				return
 			}
-			fmt.Println(stock)
 
-		case <-deadline:
-			fmt.Println("時間切れ")
-			return
-		}
+			select {
+			case messages <- name + ": 鉱石を発見":
+			case <-ctx.Done():
+				fmt.Println(name + ": 探索中止")
+			}
+		}(robot.name, robot.delay)
 	}
 
+	fmt.Println(<-messages)
+	cancel()
+	wg.Wait()
 }
