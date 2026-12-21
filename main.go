@@ -1,26 +1,25 @@
 package main
 
 import (
-	"flag"
 	"fmt"
-	"log"
-	"net/url"
+	"os"
+	"os/signal"
+	"time"
 )
 
 func main() {
+	interrupt := make(chan os.Signal, 1)
+	// Ctrl + Cを受け取って、 chan interruptに送る
+	signal.Notify(interrupt, os.Interrupt)
+	defer signal.Stop(interrupt)
 
-	// 受け取るコマンドライン引数を指定する
-	pq := flag.String("q", "夜空&月", "検索語を設定")
+	timer := time.After(3 * time.Second)
 
-	endpoint, err := url.Parse("https://api.artic.edu/api/v1/artworks/search?limit=3")
-	if err != nil {
-		log.Fatal(err)
+	fmt.Println("3秒以内に Ctrl + C を押してみてください")
+	select {
+	case <-interrupt:
+		fmt.Println("手動終了")
+	case <-timer:
+		fmt.Println("自動終了")
 	}
-
-	query := endpoint.Query()
-	query.Set("q", *pq)
-	endpoint.RawQuery = query.Encode()
-
-	fmt.Println(endpoint)
-	fmt.Println("検索語: ", endpoint.Query().Get("q"))
 }
